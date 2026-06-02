@@ -1,12 +1,477 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Youware App</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Panel de Ventas 2024</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080c14;
+  --bg2:#0d1120;
+  --card:#111827;
+  --card2:#151d2e;
+  --border:rgba(255,255,255,0.06);
+  --border2:rgba(255,255,255,0.1);
+  --text:#eef0f7;
+  --muted:#5a6280;
+  --muted2:#8892b0;
+  --cyan:#00d4ff;
+  --green:#00e5a0;
+  --red:#ff4d6d;
+  --amber:#ffbe0b;
+  --indigo:#818cf8;
+  --glow-cyan:rgba(0,212,255,0.15);
+  --glow-green:rgba(0,229,160,0.15);
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Sora',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  line-height:1.5;
+}
+
+/* NOISE OVERLAY */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.4;
+}
+
+.wrap{max-width:1300px;margin:0 auto;padding:0 28px 60px;position:relative;z-index:1}
+
+/* ── HEADER ── */
+.header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:36px 0 32px;
+  border-bottom:1px solid var(--border2);
+  margin-bottom:40px;
+  animation:fadeDown .6s ease both;
+}
+.header-left{}
+.header-eyebrow{
+  font-size:10px;font-weight:600;letter-spacing:3px;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:8px;
+  display:flex;align-items:center;gap:8px;
+}
+.header-eyebrow::before{content:'';display:block;width:20px;height:1px;background:var(--cyan);}
+.header-title{font-size:28px;font-weight:800;letter-spacing:-0.8px;color:#fff}
+.header-sub{font-size:13px;color:var(--muted2);margin-top:5px}
+.header-badge{
+  display:flex;align-items:center;gap:10px;
+  background:var(--card2);border:1px solid var(--border2);
+  padding:10px 20px;border-radius:12px;font-size:13px;color:var(--muted2);
+  font-family:'JetBrains Mono',monospace;
+}
+.pulse{
+  width:8px;height:8px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 0 0 var(--glow-green);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(0,229,160,.5)}
+  70%{box-shadow:0 0 0 8px rgba(0,229,160,0)}
+  100%{box-shadow:0 0 0 0 rgba(0,229,160,0)}
+}
+
+/* ── KPI GRID ── */
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:16px;
+  margin-bottom:24px;
+}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:500px){.kpi-grid{grid-template-columns:1fr}}
+
+.kpi{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:24px;
+  position:relative;overflow:hidden;
+  transition:transform .25s,box-shadow .25s,border-color .25s;
+  animation:fadeUp .5s ease both;
+  cursor:default;
+}
+.kpi::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent-color,var(--cyan)),transparent);
+  opacity:.6;
+}
+.kpi::after{
+  content:'';position:absolute;top:-60px;right:-40px;
+  width:120px;height:120px;border-radius:50%;
+  background:radial-gradient(circle,var(--accent-color,var(--cyan)) 0%,transparent 70%);
+  opacity:.06;pointer-events:none;
+}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.5);border-color:rgba(255,255,255,.12)}
+.kpi:nth-child(1){animation-delay:.05s;--accent-color:var(--cyan)}
+.kpi:nth-child(2){animation-delay:.1s;--accent-color:var(--green)}
+.kpi:nth-child(3){animation-delay:.15s;--accent-color:var(--indigo)}
+.kpi:nth-child(4){animation-delay:.2s;--accent-color:var(--amber)}
+
+.kpi-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+.kpi-icon{
+  font-size:22px;
+  width:46px;height:46px;border-radius:13px;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.07);
+}
+.kpi-change{
+  font-size:11px;font-weight:700;
+  padding:4px 9px;border-radius:20px;
+  display:flex;align-items:center;gap:3px;
+  font-family:'JetBrains Mono',monospace;
+}
+.kpi-change.up{background:rgba(0,229,160,.12);color:var(--green)}
+.kpi-change.dn{background:rgba(255,77,109,.12);color:var(--red)}
+.kpi-label{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.kpi-val{
+  font-size:32px;font-weight:800;letter-spacing:-1.5px;
+  font-family:'JetBrains Mono',monospace;
+  color:#fff;
+}
+
+/* ── CHART GRID ── */
+.charts-row{
+  display:grid;grid-template-columns:1.1fr 0.9fr;
+  gap:16px;margin-bottom:24px;
+}
+@media(max-width:800px){.charts-row{grid-template-columns:1fr}}
+
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:18px;padding:28px;
+  animation:fadeUp .5s ease both;
+}
+.card:nth-child(1){animation-delay:.25s}
+.card:nth-child(2){animation-delay:.3s}
+
+.card-head{margin-bottom:20px}
+.card-title{font-size:15px;font-weight:700;color:#fff;margin-bottom:4px}
+.card-sub{font-size:12px;color:var(--muted2)}
+
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted2)}
+.ldot{width:8px;height:8px;border-radius:50%}
+
+.chart-box{position:relative}
+
+/* ── TABLE ── */
+.table-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:18px;overflow:hidden;
+  animation:fadeUp .5s ease .35s both;
+}
+.table-head{
+  padding:24px 28px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.table-count{
+  font-size:11px;color:var(--muted);
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+  padding:4px 12px;border-radius:20px;
+  font-family:'JetBrains Mono',monospace;
+}
+.t-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead tr{background:rgba(255,255,255,.02)}
+th{
+  padding:12px 20px;text-align:left;
+  font-size:10px;text-transform:uppercase;letter-spacing:1.2px;
+  color:var(--muted);font-weight:700;white-space:nowrap;
+}
+th:not(:first-child){text-align:right}
+td{
+  padding:16px 20px;font-size:13.5px;
+  border-top:1px solid var(--border);
+  transition:background .15s;
+}
+td:not(:first-child){text-align:right}
+tr:hover td{background:rgba(255,255,255,.025)}
+.p-name{font-weight:600;color:#fff;font-size:14px}
+.p-cat{font-size:11px;color:var(--muted);margin-top:3px}
+.mono{font-family:'JetBrains Mono',monospace;font-size:13px}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11px;font-weight:700;padding:4px 11px;border-radius:20px;
+  letter-spacing:.3px;white-space:nowrap;
+}
+.b-best{background:rgba(0,229,160,.1);color:var(--green);border:1px solid rgba(0,229,160,.2)}
+.b-low{background:rgba(255,77,109,.1);color:var(--red);border:1px solid rgba(255,77,109,.2)}
+.b-norm{background:rgba(255,255,255,.05);color:var(--muted2);border:1px solid var(--border)}
+.stock-warn{color:var(--red);font-weight:700}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <div class="header-eyebrow">Dashboard Comercial</div>
+      <div class="header-title">Panel de Ventas</div>
+      <div class="header-sub">Resumen de rendimiento de tu tienda</div>
+    </div>
+    <div class="header-badge">
+      <div class="pulse"></div>
+      Ene – Jun 2026
+    </div>
+  </header>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-top">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-change up">▲ 12.5%</div>
+      </div>
+      <div class="kpi-label">Ingresos Totales</div>
+      <div class="kpi-val">$328,000</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-top">
+        <div class="kpi-icon">🛒</div>
+        <div class="kpi-change up">▲ 8.2%</div>
+      </div>
+      <div class="kpi-label">Ventas Totales</div>
+      <div class="kpi-val">4,440</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-top">
+        <div class="kpi-icon">👥</div>
+        <div class="kpi-change up">▲ 15.3%</div>
+      </div>
+      <div class="kpi-label">Clientes Nuevos</div>
+      <div class="kpi-val">1,247</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-top">
+        <div class="kpi-icon">📦</div>
+        <div class="kpi-change dn">▼ 2.1%</div>
+      </div>
+      <div class="kpi-label">Productos</div>
+      <div class="kpi-val">156</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Ingresos Mensuales</div>
+        <div class="card-sub">Evolución de ingresos, gastos y ganancias</div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="ldot" style="background:#00e5a0"></div>Ingresos</div>
+        <div class="legend-item"><div class="ldot" style="background:#ff4d6d"></div>Gastos</div>
+        <div class="legend-item"><div class="ldot" style="background:#00d4ff"></div>Ganancia</div>
+      </div>
+      <div class="chart-box"><canvas id="revenueChart" height="260"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Rendimiento de Productos</div>
+        <div class="card-sub">Ventas por producto y tasa de crecimiento</div>
+      </div>
+      <div class="chart-box" style="margin-top:8px"><canvas id="productChart" height="300"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <div class="table-head">
+      <div>
+        <div class="card-title">Rendimiento de Productos</div>
+        <div class="card-sub" style="margin-top:3px">Lista completa de productos con métricas clave</div>
+      </div>
+      <div class="table-count">6 productos</div>
+    </div>
+    <div class="t-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th>Ventas</th>
+            <th>Ingresos</th>
+            <th>Stock</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="p-name">Camiseta Básica</div></td>
+            <td><span class="mono" style="color:var(--muted2)">Ropa</span></td>
+            <td class="mono">1.250</td>
+            <td class="mono">$37.500</td>
+            <td class="mono">145</td>
+            <td><span class="badge b-best">⬆ Más vendido</span></td>
+          </tr>
+          <tr>
+            <td><div class="p-name">Jeans Slim</div></td>
+            <td><span class="mono" style="color:var(--muted2)">Pantalones</span></td>
+            <td class="mono">890</td>
+            <td class="mono">$44.500</td>
+            <td class="mono">78</td>
+            <td><span class="badge b-norm">● Normal</span></td>
+          </tr>
+          <tr>
+            <td><div class="p-name">Zapatillas Sport</div></td>
+            <td><span class="mono" style="color:var(--muted2)">Calzado</span></td>
+            <td class="mono">720</td>
+            <td class="mono">$50.400</td>
+            <td class="mono">52</td>
+            <td><span class="badge b-best">⬆ Más vendido</span></td>
+          </tr>
+          <tr>
+            <td><div class="p-name">Chaqueta de Cuero</div></td>
+            <td><span class="mono" style="color:var(--muted2)">Abrigos</span></td>
+            <td class="mono">340</td>
+            <td class="mono">$47.600</td>
+            <td class="mono stock-warn">12</td>
+            <td><span class="badge b-low">⬇ Stock bajo</span></td>
+          </tr>
+          <tr>
+            <td><div class="p-name">Vestido Summer</div></td>
+            <td><span class="mono" style="color:var(--muted2)">Vestidos</span></td>
+            <td class="mono">560</td>
+            <td class="mono">$33.600</td>
+            <td class="mono">89</td>
+            <td><span class="badge b-norm">● Normal</span></td>
+          </tr>
+          <tr>
+            <td><div class="p-name">Sudadera Hoodie</div></td>
+            <td><span class="mono" style="color:var(--muted2)">Ropa</span></td>
+            <td class="mono">680</td>
+            <td class="mono">$27.200</td>
+            <td class="mono">156</td>
+            <td><span class="badge b-norm">● Normal</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+Chart.defaults.color = '#5a6280';
+Chart.defaults.font.family = "'Sora', sans-serif";
+Chart.defaults.font.size = 12;
+
+// ── REVENUE CHART ──
+const revCtx = document.getElementById('revenueChart').getContext('2d');
+const greenGrad = revCtx.createLinearGradient(0,0,0,280);
+greenGrad.addColorStop(0,'rgba(0,229,160,0.3)');
+greenGrad.addColorStop(1,'rgba(0,229,160,0)');
+const redGrad = revCtx.createLinearGradient(0,0,0,280);
+redGrad.addColorStop(0,'rgba(255,77,109,0.25)');
+redGrad.addColorStop(1,'rgba(255,77,109,0)');
+const cyanGrad = revCtx.createLinearGradient(0,0,0,280);
+cyanGrad.addColorStop(0,'rgba(0,212,255,0.2)');
+cyanGrad.addColorStop(1,'rgba(0,212,255,0)');
+
+new Chart(revCtx,{
+  type:'line',
+  data:{
+    labels:['Ene','Feb','Mar','Abr','May','Jun'],
+    datasets:[
+      {label:'Ingresos',data:[45000,52000,48000,61000,55000,67000],
+       borderColor:'#00e5a0',backgroundColor:greenGrad,borderWidth:2.5,
+       pointBackgroundColor:'#00e5a0',pointRadius:4,pointHoverRadius:6,
+       tension:.4,fill:true},
+      {label:'Gastos',data:[28000,31000,29000,35000,32000,38000],
+       borderColor:'#ff4d6d',backgroundColor:redGrad,borderWidth:2.5,
+       pointBackgroundColor:'#ff4d6d',pointRadius:4,pointHoverRadius:6,
+       tension:.4,fill:true},
+      {label:'Ganancia',data:[17000,21000,19000,26000,23000,29000],
+       borderColor:'#00d4ff',backgroundColor:cyanGrad,borderWidth:2.5,
+       pointBackgroundColor:'#00d4ff',pointRadius:4,pointHoverRadius:6,
+       tension:.4,fill:true}
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{
+      legend:{display:false},
+      tooltip:{
+        backgroundColor:'#151d2e',
+        borderColor:'rgba(255,255,255,0.08)',borderWidth:1,
+        padding:12,titleFont:{size:13,weight:'700'},
+        callbacks:{
+          label:ctx=>`  ${ctx.dataset.label}: $${ctx.parsed.y.toLocaleString()}`
+        }
+      }
+    },
+    scales:{
+      x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5a6280'}},
+      y:{
+        grid:{color:'rgba(255,255,255,0.04)'},
+        ticks:{color:'#5a6280',callback:v=>`$${v/1000}k`}
+      }
+    }
+  }
+});
+
+// ── PRODUCT CHART ──
+const prodCtx = document.getElementById('productChart').getContext('2d');
+const growthRates = [25,18,32,-5,12,8];
+const barColors = growthRates.map(g=>
+  g>=25 ? '#00e5a0' : g>=0 ? '#00d4ff' : '#ff4d6d'
+);
+
+new Chart(prodCtx,{
+  type:'bar',
+  data:{
+    labels:['Camiseta\nBásica','Jeans\nSlim','Zapatillas\nSport','Chaqueta\nCuero','Vestido\nSummer','Hoodie'],
+    datasets:[{
+      label:'Ventas',
+      data:[1250,890,720,340,560,680],
+      backgroundColor:barColors.map(c=>c+'33'),
+      borderColor:barColors,
+      borderWidth:2,
+      borderRadius:8,
+      borderSkipped:false
+    }]
+  },
+  options:{
+    responsive:true,
+    plugins:{
+      legend:{display:false},
+      tooltip:{
+        backgroundColor:'#151d2e',
+        borderColor:'rgba(255,255,255,0.08)',borderWidth:1,
+        padding:12,
+        callbacks:{
+          label:ctx=>`  Ventas: ${ctx.parsed.y.toLocaleString()}`,
+          afterLabel:(ctx)=>{
+            const g=growthRates[ctx.dataIndex];
+            return `  Crecimiento: ${g>=0?'+':''}${g}%`;
+          }
+        }
+      }
+    },
+    scales:{
+      x:{grid:{display:false},ticks:{color:'#5a6280',maxRotation:0}},
+      y:{
+        grid:{color:'rgba(255,255,255,0.04)'},
+        ticks:{color:'#5a6280'}
+      }
+    }
+  }
+});
+</script>
+</body>
 </html>
